@@ -20,3 +20,4 @@ six==1.17.0
 threadpoolctl==3.6.0
 streamlit
 requests
+plotly>=5.18.0

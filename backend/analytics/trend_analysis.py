@@ -2,7 +2,37 @@ import pandas as pd
 
 
 def analyze_trends(df):
-    df["order_date"] = pd.to_datetime(df["order_date"])
+
+    df = df.copy()
+
+    df["order_date"] = pd.to_datetime(
+        df["order_date"],
+        errors="coerce"
+    )
+
+    df["revenue"] = pd.to_numeric(
+        df["revenue"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["profit"] = pd.to_numeric(
+        df["profit"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["quantity"] = pd.to_numeric(
+        df["quantity"],
+        errors="coerce"
+    ).fillna(0)
+
+    df = df.dropna(subset=["order_date"])
+
+    if df.empty:
+        return {
+            "monthly": [],
+            "best_revenue_month": None,
+            "worst_revenue_month": None
+        }
 
     monthly = (
         df.set_index("order_date")
@@ -14,8 +44,13 @@ def analyze_trends(df):
         })
     )
 
-    monthly["revenue_growth"] = monthly["revenue"].pct_change() * 100
-    monthly["profit_growth"] = monthly["profit"].pct_change() * 100
+    monthly["revenue_growth"] = (
+        monthly["revenue"].pct_change() * 100
+    )
+
+    monthly["profit_growth"] = (
+        monthly["profit"].pct_change() * 100
+    )
 
     best_revenue_month = monthly["revenue"].idxmax()
     worst_revenue_month = monthly["revenue"].idxmin()
@@ -28,6 +63,7 @@ def analyze_trends(df):
 
 
 if __name__ == "__main__":
+
     df = pd.read_csv("data/sales.csv")
 
     trends = analyze_trends(df)
@@ -39,17 +75,23 @@ if __name__ == "__main__":
 
     print(
         trends["monthly"][
-            ["revenue", "profit", "quantity",
-             "revenue_growth", "profit_growth"]
+            [
+                "revenue",
+                "profit",
+                "quantity",
+                "revenue_growth",
+                "profit_growth"
+            ]
         ].round(2)
     )
 
-    print(
-        f"\nBest Revenue Month: "
-        f"{trends['best_revenue_month'].strftime('%B %Y')}"
-    )
+    if trends["best_revenue_month"] is not None:
+        print(
+            f"\nBest Revenue Month: "
+            f"{trends['best_revenue_month'].strftime('%B %Y')}"
+        )
 
-    print(
-        f"Worst Revenue Month: "
-        f"{trends['worst_revenue_month'].strftime('%B %Y')}"
-    )
+        print(
+            f"Worst Revenue Month: "
+            f"{trends['worst_revenue_month'].strftime('%B %Y')}"
+        )
